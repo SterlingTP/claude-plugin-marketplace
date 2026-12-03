@@ -65,6 +65,7 @@ including re-review rounds.
    - the intent of the change in two or three sentences;
    - the base, and the exact git commands that show the diff to review;
    - the changed files;
+   - the lanes running in this round, so each reviewer knows which owners are missing;
    - what has already been checked (build, tests, format, any manual check) and the result;
    - for a docs-only change, that it is docs-only;
    - for a re-review round: which earlier findings were fixed and how, so they aren't re-reported.
@@ -120,7 +121,8 @@ When two lanes still report the same problem, merge them into one finding under 
 the one that comes first in the step 3 table) and name the other lanes in the report.
 
 A reviewer may end with an `Outside my lane:` list of one-line leads for other lanes. Check each lead like a finding.
-If the owning lane already reported it, it is a duplicate; otherwise it becomes a finding under the owning lane.
+If the owning lane already reported it, it is a duplicate; otherwise it becomes a finding under the owning lane, even
+when that lane didn't run (don't launch it just for the lead).
 
 A reply of `No <lane> issues found.` means that lane found nothing (an `Outside my lane:` list may still follow).
 
@@ -133,9 +135,10 @@ pass.
 ## 7. Re-review, at most once
 
 Re-review only if a fixed finding was Critical or High, or the fixes changed more than a few lines of code, config,
-tests or instruction files (step 2); docs fixes don't count. Run only the lanes that had real findings, on the fix
-delta only: `git diff <noted commit>` when the tree was clean before fixing, otherwise name the changed files and
-hunks in the brief. Then verify and fix as in steps 5 and 6.
+tests or instruction files (step 2); docs fixes don't count. Run only the lanes that ran and had real findings (a
+verified lead counts for the lane that raised it, not for a lane that never ran), on the fix delta only:
+`git diff <noted commit>` when the tree was clean before fixing, otherwise name the changed files and hunks in the
+brief. Then verify and fix as in steps 5 and 6.
 
 Two review rounds in total is the cap (one with `--quick`). Anything still open after that goes in the report as open;
 don't loop on it.

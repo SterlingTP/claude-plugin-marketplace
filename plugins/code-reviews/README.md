@@ -61,10 +61,10 @@ Claude can also run it on its own when you ask it to review before pushing. Argu
 | Tests | `review-tests` | Missing tests for risky behaviour, tests that pass for the wrong reason, flakiness, duplicated test setup |
 
 Each concern has exactly one owning lane, and each agent's "What not to report" names the owner of the nearby
-concerns it leaves alone. This keeps the same problem from being reported by several lanes. A reviewer that notices
-something serious outside its lane lists it as a one-line lead under `Outside my lane:`, and the main session checks
-it. The shared brief describes the change only, never what to look for, so it doesn't pull every lane onto the same
-check.
+concerns it leaves alone. This keeps the same problem from being reported by several lanes. A reviewer lists problems
+outside its lane as one-line leads under `Outside my lane:` (always when the owning lane isn't running, otherwise only
+serious ones), and the main session checks them. The shared brief describes the change only, never what to look for,
+so it doesn't pull every lane onto the same check.
 
 Each reviewer is read-only (Read, Grep, Glob, and Bash for git only), reports at most 5–6 findings in a fixed format
 (severity, file:line, problem, concrete scenario, smallest fix), and replies `No <lane> issues found.` when clean.
