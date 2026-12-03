@@ -1,6 +1,6 @@
 {
   "name": "code-reviews",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Code review skills and reviewer subagents. /code-reviews:pre-push-review reviews a change before it is pushed with five parallel read-only reviewer subagents (correctness, domain, safety, conventions, tests), verifies each finding against the code, fixes the real ones and re-reviews once.",
   "author": {
     "name": "SterlingTP",

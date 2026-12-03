@@ -34,14 +34,15 @@ Claude can also run it on its own when you ask it to review before pushing. Argu
 1. **Model.** Asks which model the reviewers use (the session's model is the suggested default), unless `--model` was
    given or you already chose this session.
 2. **Scope and checks.** Finds the base, reads the diff and the project guide, runs the build, tests and formatter,
-   and writes one brief for all reviewers.
-3. **Lanes.** Skips lanes the diff can't touch (a docs-only change gets safety and domain).
+   and writes one brief for all reviewers. A docs-only change skips the build and tests.
+3. **Lanes.** Runs only the lanes a narrow diff can touch: docs-only runs domain and safety (plus conventions when the
+   docs state code rules), tests-only runs tests, safety and correctness, and config-only runs safety and correctness.
 4. **Fan out.** Launches the reviewers in one message so they run in parallel.
 5. **Verify.** Reads the cited code for each finding: real, not real (with a one-line reason), or real but out of scope
    (a follow-up).
 6. **Fix** the real findings and re-run the checks.
-7. **Re-review**, only if something was Critical or High or the fixes were large, with only the lanes that had
-   findings, on the fix delta. Two rounds at most.
+7. **Re-review**, only if something was Critical or High or the fixes changed more than a few lines of code (docs
+   fixes don't count), with only the lanes that had findings, on the fix delta. Two rounds at most.
 8. **Report** a table of findings and verdicts, then push if you asked it to. The PR description gets a
    "Pre-push review" section with counts and kinds only.
 

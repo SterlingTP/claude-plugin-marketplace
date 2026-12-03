@@ -48,18 +48,23 @@ including re-review rounds.
    (`gh pr view --json baseRefName`), else the remote's default branch
    (`git symbolic-ref --short refs/remotes/origin/HEAD`), else `main`.
 2. **Diff.** `git diff <base>...HEAD`, plus `git diff` and `git diff --staged` for uncommitted work. List the changed
-   files (`--stat`). If there is nothing to review, say so and stop.
+   files (`--stat`). If there is nothing to review, say so and stop. The change is **docs-only** when every changed
+   file is documentation (Markdown, plain text, files under a docs folder) and none is code, config, build or test.
 3. **Project guide.** Read `.claude/review-guide.md` if it exists. If it doesn't, say in one line that the reviewers
    will fall back to `CLAUDE.md`, the README and nearby code, and that a guide can be started from
    `${CLAUDE_PLUGIN_ROOT}/templates/review-guide.md`. Don't stop to write one.
 4. **Checks.** Run the build, tests and formatter (from the guide's `## Checks` section, else `CLAUDE.md`, else the
    project's usual commands) unless they already passed on this exact state earlier in this session. Fix failures
-   before reviewing; reviewers should not spend effort on what the checks catch.
+   before reviewing; reviewers should not spend effort on what the checks catch. For a docs-only change, skip the
+   build and tests (nothing they read changed) and say so; run the formatter only if it checks the changed files.
 5. **Brief.** Write one brief that every reviewer gets:
    - the intent of the change in two or three sentences;
    - the base, and the exact git commands that show the diff to review;
    - the changed files;
    - what has already been checked (build, tests, format, any manual check) and the result;
+   - for a docs-only change, that it is docs-only, and that the lane's job is to check what the docs say against the
+     code and the project's rules: names, paths and commands they mention exist, behaviour they describe is what the
+     code does, and rules they state match the code;
    - for a re-review round: which earlier findings were fixed and how, so they aren't re-reported.
 
 ## 3. Pick the lanes
@@ -74,13 +79,17 @@ The five lanes, and the `subagent_type` for each:
 | conventions | `code-reviews:review-conventions` |
 | tests | `code-reviews:review-tests` |
 
-Start from all five (or `--lanes`, or correctness only with `--quick`), then skip a lane the diff can't touch, and
-any lane the guide's `## Lanes` section says to skip:
+Start from all five (or `--lanes`, or correctness only with `--quick`). When the diff is only one kind of file,
+**run only** the lanes listed for it and skip the rest:
 
-- Docs or comments only: safety and domain.
-- Tests only: tests, safety and correctness.
-- Config, CI or build files only: safety and correctness.
-- No domain rules in the guide or docs, and no user-facing text changed: skip domain.
+| The diff is only | Run only |
+|---|---|
+| Docs or comments | domain, safety; add conventions when the docs state the project's own code or test rules (a contributing guide, a review guide) |
+| Tests | tests, safety, correctness |
+| Config, CI or build files | safety, correctness |
+
+Then also skip any other lane the diff can't touch, domain when the guide and docs hold no domain rules and no
+user-facing text changed, and any lane the guide's `## Lanes` section says to skip.
 
 Say in one line which lanes run and why any were skipped.
 
@@ -99,19 +108,21 @@ Reviewers are wrong part of the time. For each finding, read the cited code your
 - **Real but out of scope:** a genuine problem the change didn't introduce or that needs its own change. It becomes a
   follow-up; don't fix it here.
 
-Merge duplicates found by more than one lane. A reviewer reply of exactly `No <lane> issues found.` means none.
+Merge duplicates found by more than one lane: one finding, under the lane that reported it first, with the other
+lanes named in the report. A reviewer reply of exactly `No <lane> issues found.` means none.
 
 ## 6. Fix
 
 Before fixing, note the current commit (`git rev-parse HEAD`) and whether the working tree is clean, so the fix delta
 can be named later. Fix the real findings, smallest change first. Then run the same checks as in step 2 and make them
-pass.
+pass (when the fixes touch only docs, the build and tests can be skipped as in step 2).
 
 ## 7. Re-review, at most once
 
-Re-review only if a fixed finding was Critical or High, or the fixes were more than a few lines. Run only the lanes
-that had real findings, on the fix delta only: `git diff <noted commit>` when the tree was clean before fixing,
-otherwise name the changed files and hunks in the brief. Then verify and fix as in steps 5 and 6.
+Re-review only if a fixed finding was Critical or High, or the fixes changed more than a few lines of code, config or
+tests. Fixes that only reword or correct docs don't count toward that; re-review them only after a Critical or High
+fix. Run only the lanes that had real findings, on the fix delta only: `git diff <noted commit>` when the tree was
+clean before fixing, otherwise name the changed files and hunks in the brief. Then verify and fix as in steps 5 and 6.
 
 Two review rounds in total is the cap (one with `--quick`). Anything still open after that goes in the report as open;
 don't loop on it.
@@ -133,7 +144,8 @@ If the user asked to push (or this review was run as part of pushing), commit an
 commit rules) and push. Otherwise ask whether to commit and push.
 
 When a PR is opened or updated for this change, add a `## Pre-push review` section to its description with counts and
-kinds only, for example "5 lanes, 1 round, Sonnet: 3 fixed (2 correctness, 1 tests), 1 rejected, 1 follow-up". Never
-copy code, data or values from the findings into the PR description.
+kinds only, for example "5 lanes, 1 round, Sonnet: 3 fixed (2 correctness, 1 tests), 1 rejected, 1 follow-up". A
+finding several lanes reported counts once. Never copy code, data or values from the findings into the PR
+description.
 
 Offer each follow-up as its own task rather than fixing it in this change.
