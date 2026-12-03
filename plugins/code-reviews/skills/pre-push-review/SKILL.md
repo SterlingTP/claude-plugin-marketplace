@@ -49,7 +49,9 @@ including re-review rounds.
    (`git symbolic-ref --short refs/remotes/origin/HEAD`), else `main`.
 2. **Diff.** `git diff <base>...HEAD`, plus `git diff` and `git diff --staged` for uncommitted work. List the changed
    files (`--stat`). If there is nothing to review, say so and stop. The change is **docs-only** when every changed
-   file is documentation (Markdown, plain text, files under a docs folder) and none is code, config, build or test.
+   file is prose for people to read (Markdown, plain text or images) and none is code, config, build or test. Files
+   that Claude or a tool follows as instructions are not docs, whatever their extension or folder: skills, agent and
+   command definitions, prompts, hooks, `CLAUDE.md` and review guides. When unsure, the change is not docs-only.
 3. **Project guide.** Read `.claude/review-guide.md` if it exists. If it doesn't, say in one line that the reviewers
    will fall back to `CLAUDE.md`, the README and nearby code, and that a guide can be started from
    `${CLAUDE_PLUGIN_ROOT}/templates/review-guide.md`. Don't stop to write one.
@@ -62,9 +64,8 @@ including re-review rounds.
    - the base, and the exact git commands that show the diff to review;
    - the changed files;
    - what has already been checked (build, tests, format, any manual check) and the result;
-   - for a docs-only change, that it is docs-only, and that the lane's job is to check what the docs say against the
-     code and the project's rules: names, paths and commands they mention exist, behaviour they describe is what the
-     code does, and rules they state match the code;
+   - for a docs-only change, that it is docs-only, and that reviewers should check what the docs say against the code:
+     names, paths and commands exist, and the behaviour and rules they describe match the code;
    - for a re-review round: which earlier findings were fixed and how, so they aren't re-reported.
 
 ## 3. Pick the lanes
@@ -79,17 +80,21 @@ The five lanes, and the `subagent_type` for each:
 | conventions | `code-reviews:review-conventions` |
 | tests | `code-reviews:review-tests` |
 
-Start from all five (or `--lanes`, or correctness only with `--quick`). When the diff is only one kind of file,
-**run only** the lanes listed for it and skip the rest:
+`--lanes` or `--quick` picks the lanes outright: run exactly those, without the narrowing below. Otherwise start
+from all five. When the diff is only one kind of file, **run only** the lanes listed for it:
 
 | The diff is only | Run only |
 |---|---|
-| Docs or comments | domain, safety; add conventions when the docs state the project's own code or test rules (a contributing guide, a review guide) |
+| Docs (docs-only, step 2) | domain, safety; plus conventions when the docs state code or test rules (a contributing or style guide) |
 | Tests | tests, safety, correctness |
 | Config, CI or build files | safety, correctness |
 
-Then also skip any other lane the diff can't touch, domain when the guide and docs hold no domain rules and no
-user-facing text changed, and any lane the guide's `## Lanes` section says to skip.
+Then skip:
+
+- any other lane the diff can't touch;
+- domain, when the guide and docs hold no domain rules and no user-facing text changed (docs count as user-facing
+  text, so a docs-only change keeps domain);
+- any lane the guide's `## Lanes` section says to skip.
 
 Say in one line which lanes run and why any were skipped.
 
@@ -108,21 +113,21 @@ Reviewers are wrong part of the time. For each finding, read the cited code your
 - **Real but out of scope:** a genuine problem the change didn't introduce or that needs its own change. It becomes a
   follow-up; don't fix it here.
 
-Merge duplicates found by more than one lane: one finding, under the lane that reported it first, with the other
-lanes named in the report. A reviewer reply of exactly `No <lane> issues found.` means none.
+Merge duplicates found by more than one lane: one finding, under whichever of its lanes comes first in the step 3
+table, with the other lanes named in the report. A reviewer reply of exactly `No <lane> issues found.` means none.
 
 ## 6. Fix
 
 Before fixing, note the current commit (`git rev-parse HEAD`) and whether the working tree is clean, so the fix delta
 can be named later. Fix the real findings, smallest change first. Then run the same checks as in step 2 and make them
-pass (when the fixes touch only docs, the build and tests can be skipped as in step 2).
+pass.
 
 ## 7. Re-review, at most once
 
-Re-review only if a fixed finding was Critical or High, or the fixes changed more than a few lines of code, config or
-tests. Fixes that only reword or correct docs don't count toward that; re-review them only after a Critical or High
-fix. Run only the lanes that had real findings, on the fix delta only: `git diff <noted commit>` when the tree was
-clean before fixing, otherwise name the changed files and hunks in the brief. Then verify and fix as in steps 5 and 6.
+Re-review only if a fixed finding was Critical or High, or the fixes changed more than a few lines of code, config,
+tests or instruction files (step 2); docs fixes don't count. Run only the lanes that had real findings, on the fix
+delta only: `git diff <noted commit>` when the tree was clean before fixing, otherwise name the changed files and
+hunks in the brief. Then verify and fix as in steps 5 and 6.
 
 Two review rounds in total is the cap (one with `--quick`). Anything still open after that goes in the report as open;
 don't loop on it.

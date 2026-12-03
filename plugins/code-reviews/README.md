@@ -35,14 +35,17 @@ Claude can also run it on its own when you ask it to review before pushing. Argu
    given or you already chose this session.
 2. **Scope and checks.** Finds the base, reads the diff and the project guide, runs the build, tests and formatter,
    and writes one brief for all reviewers. A docs-only change skips the build and tests.
-3. **Lanes.** Runs only the lanes a narrow diff can touch: docs-only runs domain and safety (plus conventions when the
-   docs state code rules), tests-only runs tests, safety and correctness, and config-only runs safety and correctness.
+3. **Lanes.** `--lanes` or `--quick` picks them outright. Otherwise a narrow diff runs only the lanes it can touch:
+   docs-only runs domain and safety (plus conventions when the docs state code rules), tests-only runs tests, safety
+   and correctness, and config-only runs safety and correctness. Skills, agents, prompts, `CLAUDE.md` and review
+   guides are instructions, not docs, so they get the full set. When unsure, a change isn't docs-only.
 4. **Fan out.** Launches the reviewers in one message so they run in parallel.
 5. **Verify.** Reads the cited code for each finding: real, not real (with a one-line reason), or real but out of scope
-   (a follow-up).
+   (a follow-up). A finding from several lanes is merged and counted once.
 6. **Fix** the real findings and re-run the checks.
-7. **Re-review**, only if something was Critical or High or the fixes changed more than a few lines of code (docs
-   fixes don't count), with only the lanes that had findings, on the fix delta. Two rounds at most.
+7. **Re-review**, only if something was Critical or High or the fixes changed more than a few lines of code, config,
+   tests or instruction files (docs fixes don't count), with only the lanes that had findings, on the fix delta. Two
+   rounds at most.
 8. **Report** a table of findings and verdicts, then push if you asked it to. The PR description gets a
    "Pre-push review" section with counts and kinds only.
 
