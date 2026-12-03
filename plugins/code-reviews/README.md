@@ -34,14 +34,19 @@ Claude can also run it on its own when you ask it to review before pushing. Argu
 1. **Model.** Asks which model the reviewers use (the session's model is the suggested default), unless `--model` was
    given or you already chose this session.
 2. **Scope and checks.** Finds the base, reads the diff and the project guide, runs the build, tests and formatter,
-   and writes one brief for all reviewers.
-3. **Lanes.** Skips lanes the diff can't touch (a docs-only change gets safety and domain).
+   and writes one brief for all reviewers. A docs-only change skips the build and tests.
+3. **Lanes.** `--lanes` or `--quick` picks them outright. Otherwise a narrow diff runs only the lanes it can touch:
+   docs-only runs domain and safety (plus conventions when the docs state code rules), tests-only runs tests, safety
+   and correctness, and config-only runs safety and correctness. Skills, agents, prompts, `CLAUDE.md` and review
+   guides are instructions, not docs, so they get the full set. When unsure, a change isn't docs-only.
 4. **Fan out.** Launches the reviewers in one message so they run in parallel.
 5. **Verify.** Reads the cited code for each finding: real, not real (with a one-line reason), or real but out of scope
-   (a follow-up).
+   (a follow-up). Outside-lane leads are checked the same way. A finding from several lanes is merged under its
+   owning lane and counted once.
 6. **Fix** the real findings and re-run the checks.
-7. **Re-review**, only if something was Critical or High or the fixes were large, with only the lanes that had
-   findings, on the fix delta. Two rounds at most.
+7. **Re-review**, only if something was Critical or High or the fixes changed more than a few lines of code, config,
+   tests or instruction files (docs fixes don't count), with only the lanes that had findings, on the fix delta. Two
+   rounds at most.
 8. **Report** a table of findings and verdicts, then push if you asked it to. The PR description gets a
    "Pre-push review" section with counts and kinds only.
 
@@ -49,11 +54,17 @@ Claude can also run it on its own when you ask it to review before pushing. Argu
 
 | Lane | Agent | Looks for |
 |---|---|---|
-| Correctness | `review-correctness` | Wrong results, lost or duplicated data, races, boundaries, async and UI-state bugs |
-| Domain | `review-domain` | Broken business rules, wrong numbers, untrue user-facing text, docs that contradict code |
-| Safety | `review-safety` | Secrets or real data in the repo, unsafe file handling, risky migrations, untrusted input |
-| Conventions | `review-conventions` | Layering, patterns, duplicated helpers, over-engineering, misleading names |
-| Tests | `review-tests` | Missing tests for risky behaviour, tests that pass for the wrong reason, flakiness, real-looking test data |
+| Correctness | `review-correctness` | Wrong results, lost or duplicated data, races, boundaries, async and UI-state bugs, code that doesn't do what its docs say |
+| Domain | `review-domain` | Broken business rules, wrong numbers, untrue user-facing text, docs that are wrong about the code |
+| Safety | `review-safety` | Secrets or real-looking data anywhere (test data included), unsafe file handling, risky migrations, untrusted input |
+| Conventions | `review-conventions` | Layering, patterns, duplicated production helpers, over-engineering, misleading names and code comments |
+| Tests | `review-tests` | Missing tests for risky behaviour, tests that pass for the wrong reason, flakiness, duplicated test setup |
+
+Each concern has exactly one owning lane, and each agent's "What not to report" names the owner of the nearby
+concerns it leaves alone. This keeps the same problem from being reported by several lanes. A reviewer lists problems
+outside its lane as one-line leads under `Outside my lane:` (always when the owning lane isn't running, otherwise only
+serious ones), and the main session checks them. The shared brief describes the change only, never what to look for,
+so it doesn't pull every lane onto the same check.
 
 Each reviewer is read-only (Read, Grep, Glob, and Bash for git only), reports at most 5–6 findings in a fixed format
 (severity, file:line, problem, concrete scenario, smallest fix), and replies `No <lane> issues found.` when clean.
