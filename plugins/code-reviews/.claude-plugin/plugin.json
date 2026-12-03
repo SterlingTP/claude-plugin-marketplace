@@ -1,0 +1,13 @@
+{
+  "name": "code-reviews",
+  "version": "0.1.0",
+  "description": "Code review skills and reviewer subagents. /code-reviews:pre-push-review reviews a change before it is pushed with five parallel read-only reviewer subagents (correctness, domain, safety, conventions, tests), verifies each finding against the code, fixes the real ones and re-reviews once.",
+  "author": {
+    "name": "SterlingTP",
+    "url": "https://github.com/SterlingTP"
+  },
+  "homepage": "https://github.com/SterlingTP/claude-plugin-marketplace/tree/main/plugins/code-reviews",
+  "repository": "https://github.com/SterlingTP/claude-plugin-marketplace",
+  "license": "MIT",
+  "keywords": ["code-review", "review", "subagents", "pre-push", "pull-request"]
+}
